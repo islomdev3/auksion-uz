@@ -2,10 +2,10 @@
 # Admin report resolution
 
 1. Summary
-- One admin action resolves a report and applies moderation in the same transaction:
-  close only, cancel the listing, ban the seller, or warn the seller.
-- The reporter is notified of the outcome, and the seller is notified when warned
-  or banned.
+- One admin action closes a report and applies moderation in the same transaction:
+  resolve only, dismiss, cancel the listing, ban the seller, or warn the seller.
+- The reporter is notified of the outcome (including when the report is dismissed),
+  and the seller is notified when warned or banned.
 
 2. New function
 - `admin_resolve_report(p_report_id uuid, p_action text)` — SECURITY DEFINER,
@@ -15,8 +15,8 @@
 - Client-side INSERT into `notifications` only allows the caller's own rows, so
   cross-user notifications for the reporter and seller must be created inside a
   SECURITY DEFINER function like this one.
-- `p_action` accepts: `none` (close only), `cancel_listing`, `ban_seller`,
-  `warn_seller`.
+- `p_action` accepts: `none` (resolve only), `dismiss`, `cancel_listing`,
+  `ban_seller`, `warn_seller`.
 - Cancelling keeps bids; banning blocks new bids and listing creation.
 - Re-running the migration is safe.
 */
@@ -43,7 +43,7 @@ BEGIN
     RAISE EXCEPTION 'Admin huquqi kerak';
   END IF;
 
-  IF v_action NOT IN ('none', 'cancel_listing', 'ban_seller', 'warn_seller') THEN
+  IF v_action NOT IN ('none', 'dismiss', 'cancel_listing', 'ban_seller', 'warn_seller') THEN
     RAISE EXCEPTION 'Noto''g''ri amal: %', v_action;
   END IF;
 
@@ -57,7 +57,9 @@ BEGIN
     v_title := v_listing.title;
   END IF;
 
-  IF v_action = 'cancel_listing' THEN
+  IF v_action = 'dismiss' THEN
+    v_result := 'Shikoyatingiz rad etildi: lot va sotuvchi o''zgarmaydi.';
+  ELSIF v_action = 'cancel_listing' THEN
     IF v_listing.id IS NULL THEN
       RAISE EXCEPTION 'Bu shikoyatda lot yo''q';
     END IF;
@@ -106,7 +108,9 @@ BEGIN
     );
   END IF;
 
-  UPDATE public.reports SET status = 'resolved' WHERE id = p_report_id;
+  UPDATE public.reports
+  SET status = (CASE WHEN v_action = 'dismiss' THEN 'dismissed' ELSE 'resolved' END)::public.report_status
+  WHERE id = p_report_id;
 
   -- Shikoyatchiga natija (o'z shikoyati bo'lsa ham, boshqa admin bo'lsa ham).
   IF v_report.reporter_id IS NOT NULL THEN
@@ -126,3 +130,6 @@ $$;
 
 REVOKE EXECUTE ON FUNCTION public.admin_resolve_report(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_resolve_report(uuid, text) TO authenticated;
+
+-- PostgREST sxemani darhol yangilashi uchun.
+NOTIFY pgrst, 'reload schema';
