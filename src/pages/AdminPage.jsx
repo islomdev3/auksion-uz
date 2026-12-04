@@ -36,15 +36,6 @@ const REPORT_STATUS_LABEL = {
 // qolganlari lot va sotuvchiga ta'sir qiladi.
 const RESOLVE_ACTION_KEYS = ['resolve', 'cancel_listing', 'ban_seller', 'warn_seller'];
 
-// Shikoyatchiga yuboriladigan natija matni (bazaga yoziladi, shuning uchun
-// bildirishnomalar singari o'zbekcha saqlanadi).
-const REPORTER_RESULT = {
-  none: 'Shikoyatingiz ko‘rib chiqildi.',
-  cancel_listing: 'Shikoyatingiz asosli deb topildi: lot bekor qilindi.',
-  ban_seller: 'Shikoyatingiz asosli deb topildi: sotuvchi bloklandi.',
-  warn_seller: 'Shikoyatingiz asosli deb topildi: sotuvchiga ogohlantirish yuborildi.',
-};
-
 // Dialog matnlari sahifa ichida — uch tilda.
 const RESOLVE_TEXT = {
   uz: {
@@ -63,7 +54,7 @@ const RESOLVE_TEXT = {
     warn_sellerHint: 'Sotuvchiga ogohlantirish bildirishnomasi yuboriladi.',
     confirm: 'Bajarish',
     done: 'Shikoyat hal qilindi',
-    notifyFailed: 'Shikoyatchiga bildirishnoma yuborilmadi: bazaga migration qo‘llash kerak.',
+    dismissDone: 'Shikoyat rad etildi',
     notActive: 'Lot faol emas',
   },
   ru: {
@@ -82,7 +73,7 @@ const RESOLVE_TEXT = {
     warn_sellerHint: 'Продавцу будет отправлено предупреждение.',
     confirm: 'Выполнить',
     done: 'Жалоба решена',
-    notifyFailed: 'Не удалось уведомить заявителя: примените миграцию базы данных.',
+    dismissDone: 'Жалоба отклонена',
     notActive: 'Лот неактивен',
   },
   en: {
@@ -101,7 +92,7 @@ const RESOLVE_TEXT = {
     warn_sellerHint: 'A warning notification is sent to the seller.',
     confirm: 'Apply',
     done: 'Report resolved',
-    notifyFailed: 'Could not notify the reporter: apply the database migration.',
+    dismissDone: 'Report dismissed',
     notActive: 'Listing is not active',
   },
 };
@@ -171,15 +162,20 @@ export default function AdminPage() {
     fetchRows();
   }, [fetchRows]);
 
-  const resolveReport = async (reportId, status) => {
+  // «Rad etish» — shikoyat yopiladi va shikoyatchiga natija bildirishnomasi
+  // yuboriladi. Bularning barchasini baza bitta tranzaksiyada bajaradi.
+  const dismissReport = async (reportId) => {
     setBusyId(reportId);
-    const { error } = await supabase.from('reports').update({ status }).eq('id', reportId);
+    const { error } = await supabase.rpc('admin_resolve_report', {
+      p_report_id: reportId,
+      p_action: 'dismiss',
+    });
     setBusyId(null);
     if (error) {
       toast.error(error.message);
       return;
     }
-    toast.success(t('common.saved'));
+    toast.success(resolveText.dismissDone);
     fetchRows();
   };
 
@@ -188,99 +184,24 @@ export default function AdminPage() {
     setResolveAction('resolve');
   };
 
-  // Avval atomar RPC bilan urinamiz (migration qo'llangach — shikoyat, lot,
-  // sotuvchi va shikoyatchi bildirishnomasi bir tranzaksiyada). Migration hali
-  // qo'llanmagan bo'lsa, mavjud RPC'lar bilan davom etamiz.
+  // Amalni bitta tranzaksiyada bajaradi: shikoyat yopiladi, lot va sotuvchi
+  // o'zgaradi, shikoyatchi (kerak bo'lsa sotuvchi ham) xabardor qilinadi.
   const performResolve = async () => {
     const target = resolveTarget;
     if (!target) return;
     const action = resolveAction === 'resolve' ? 'none' : resolveAction;
-    const listing = target.listing;
     setResolving(true);
-
-    const { error: rpcError } = await supabase.rpc('admin_resolve_report', {
+    const { error } = await supabase.rpc('admin_resolve_report', {
       p_report_id: target.id,
       p_action: action,
     });
-
-    if (!rpcError) {
-      setResolving(false);
-      setResolveTarget(null);
-      toast.success(resolveText.done);
-      fetchRows();
-      return;
-    }
-
-    const missingFunction =
-      rpcError.code === 'PGRST202' || /could not find the function/i.test(rpcError.message);
-    if (!missingFunction) {
-      setResolving(false);
-      toast.error(rpcError.message);
-      return;
-    }
-
-    // Migration qo'llanmagan: amalni mavjud RPC'lar orqali bajaramiz.
-    if (action === 'cancel_listing') {
-      const { error } = await supabase.rpc('admin_cancel_listing', { p_listing_id: listing.id });
-      if (error) {
-        setResolving(false);
-        toast.error(error.message);
-        return;
-      }
-    }
-    if (action === 'ban_seller') {
-      const { error } = await supabase.rpc('admin_set_user_banned', {
-        p_user_id: listing.seller_id,
-        p_banned: true,
-      });
-      if (error) {
-        setResolving(false);
-        toast.error(error.message);
-        return;
-      }
-    }
-    const { error: statusError } = await supabase
-      .from('reports')
-      .update({ status: 'resolved' })
-      .eq('id', target.id);
-    if (statusError) {
-      setResolving(false);
-      toast.error(statusError.message);
-      return;
-    }
-
-    // Shikoyatchiga natija, ogohlantirishda — sotuvchiga ham xabar. Bular boshqa
-    // foydalanuvchi nomidan INSERT, shuning uchun migratsiya qo'llanmaguncha
-    // RLS rad etadi; jim o'tmasdan foydalanuvchiga xabar qilamiz.
-    const notifyRows = [];
-    if (target.reporter_id) {
-      notifyRows.push({
-        user_id: target.reporter_id,
-        type: 'report_resolved',
-        title: 'Shikoyatingiz ko‘rib chiqildi',
-        content: REPORTER_RESULT[action] || REPORTER_RESULT.none,
-        listing_id: target.listing_id || null,
-      });
-    }
-    if (action === 'warn_seller' && listing?.seller_id) {
-      notifyRows.push({
-        user_id: listing.seller_id,
-        type: 'warning',
-        title: 'Ogohlantirish',
-        content: `Shikoyat asosida ogohlantirish: «${listing.title}». Iltimos, qoidalarga rioya qiling.`,
-        listing_id: target.listing_id || null,
-      });
-    }
-    let notifyError = null;
-    if (notifyRows.length > 0) {
-      const { error } = await supabase.from('notifications').insert(notifyRows);
-      notifyError = error;
-    }
-
     setResolving(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     setResolveTarget(null);
     toast.success(resolveText.done);
-    if (notifyError) toast.error(resolveText.notifyFailed);
     fetchRows();
   };
 
@@ -396,7 +317,7 @@ export default function AdminPage() {
                       <TableCell className="text-right">
                         {r.status === 'pending' && (
                           <div className="flex justify-end gap-2">
-                            <Button size="sm" variant="outline" disabled={busyId === r.id} onClick={() => resolveReport(r.id, 'dismissed')}>
+                            <Button size="sm" variant="outline" disabled={busyId === r.id} onClick={() => dismissReport(r.id)}>
                               <XCircle className="mr-1 h-4 w-4" />{t('admin.dismiss')}
                             </Button>
                             <Button size="sm" disabled={busyId === r.id} onClick={() => openResolveDialog(r)}>
