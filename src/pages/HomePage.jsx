@@ -264,7 +264,7 @@ export default function HomePage() {
           <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-10">
             <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
               {(loading || listings.length > 0) && (
-                <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-slate-200">
+                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-slate-200 sm:mb-5">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
                   {loading ? '...' : listings.length} {t(listings.length === 1 ? 'home.activeAuction' : 'home.activeAuctions')}
                 </div>
@@ -276,50 +276,54 @@ export default function HomePage() {
                 {t('home.heroSubtitle')}
               </p>
 
-              <form onSubmit={handleSearch} role="search" className="mt-4 flex flex-col gap-2 sm:mt-7 sm:flex-row">
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="search"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder={t('home.searchPlaceholder')}
-                    aria-label={t('home.searchPlaceholder')}
-                    className="h-12 w-full rounded-xl border border-white/15 bg-white/10 pl-12 pr-10 text-base text-white outline-none transition placeholder:text-slate-400 focus:border-white/40 focus:bg-white/15 focus:ring-4 focus:ring-primary/25 sm:h-14"
-                  />
-                  {searchInput && (
-                    <button
-                      type="button"
-                      onClick={clearSearch}
-                      aria-label={t('filter.clear')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-300 hover:bg-white/10 hover:text-white"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
+              {/* Bitta yaxlit qidiruv maydoni: ichida qidiruv tugmasi —
+                  mobil ekranda ham ixcham va chiroyli ko'rinadi. */}
+              <form onSubmit={handleSearch} role="search" className="mt-4 max-w-xl sm:mt-7">
+                <div className="flex items-center gap-1 rounded-2xl border border-white/15 bg-white/[0.07] p-1.5 transition focus-within:border-white/35 focus-within:bg-white/10 focus-within:ring-4 focus-within:ring-primary/20">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="search"
+                      value={searchInput}
+                      onChange={(e) => setSearchInput(e.target.value)}
+                      placeholder={t('home.searchPlaceholder')}
+                      aria-label={t('home.searchPlaceholder')}
+                      className="h-11 w-full bg-transparent pl-9 pr-8 text-sm text-white outline-none placeholder:text-slate-400 sm:text-base"
+                    />
+                    {searchInput && (
+                      <button
+                        type="button"
+                        onClick={clearSearch}
+                        aria-label={t('filter.clear')}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-300 transition hover:bg-white/10 hover:text-white"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                  <Button type="submit" className="h-11 shrink-0 rounded-xl px-4 text-sm font-semibold shadow-md shadow-primary/25 sm:px-6">
+                    <Search className="h-4 w-4 sm:mr-2" />
+                    <span className="hidden sm:inline">{t('home.searchButton')}</span>
+                  </Button>
                 </div>
-                <Button type="submit" size="lg" className="h-12 px-8 text-base shadow-lg shadow-primary/20 sm:h-14">
-                  <Search className="mr-2 h-5 w-5" />
-                  {t('home.searchButton')}
-                </Button>
               </form>
 
-              <div className="mt-4 flex flex-wrap gap-2 sm:mt-6 sm:gap-3">
-                <Button size="lg" variant="outline" asChild className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white">
-                  <Link to={user ? '/listings/create' : '/register'}>
-                    <Plus className="mr-1 h-4 w-4" />
-                    {t('nav.create')}
-                  </Link>
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
-                  onClick={() => setSort('endingSoon')}
+              <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-5 sm:gap-3">
+                <Link
+                  to={user ? '/listings/create' : '/register'}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-white transition hover:border-white/30 hover:bg-white/10 sm:text-sm"
                 >
-                  <Clock className="mr-1 h-4 w-4" />
+                  <Plus className="h-3.5 w-3.5 text-primary" />
+                  {t('nav.create')}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setSort('endingSoon')}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-white transition hover:border-white/30 hover:bg-white/10 sm:text-sm"
+                >
+                  <Clock className="h-3.5 w-3.5 text-primary" />
                   {t('home.endingSoon')}
-                </Button>
+                </button>
               </div>
 
               <div className="mt-5 hidden flex-wrap gap-x-5 gap-y-2 text-meta text-white/65 sm:mt-8 sm:flex sm:gap-x-6 sm:gap-y-3 sm:text-sm">
