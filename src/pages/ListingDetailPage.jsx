@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Gavel, Tag, MapPin, Star, Flag, MessageSquare, Send, Copy, Lock, Eye, Phone,
@@ -103,7 +103,13 @@ export default function ListingDetailPage() {
   const [sellerPhone, setSellerPhone] = useState(null);
   const [phoneRevealed, setPhoneRevealed] = useState(false);
 
-  const fetchListing = useCallback(async () => {
+  // Og'ir ma'lumotlar bir marta olinadi, yangilanish esa faqat o'zgaradigan
+  // qismni (lot qatori + stavkalar) so'raydi — har 5 sekundda 6 so'rov emas.
+  const sellerRef = useRef(null);
+  const bidderKeyRef = useRef('');
+  const peopleByIdRef = useRef({});
+
+  const fetchListing = useCallback(async ({ full = false } = {}) => {
     const { data, error } = await supabase
       .from('listings')
       .select(LISTING_SELECT)
@@ -117,11 +123,13 @@ export default function ListingDetailPage() {
 
     setListing(data);
 
-    // Profillar jadvali anonim o'quvchilarga yopiq, shuning uchun sotuvchi
-    // ma'lumoti kelmasa xavfsiz ochiq ko'rinishdan (public_profiles) o'qiymiz.
-    let sellerRow = data.seller || null;
-    if (!sellerRow) sellerRow = await fetchPublicSeller(data.seller_id);
-    setSeller(sellerRow);
+    // Sotuvchi ma'lumoti o'zgarmasa qayta so'ralmaydi.
+    if (!sellerRef.current || sellerRef.current.id !== data.seller_id) {
+      let sellerRow = data.seller || null;
+      if (!sellerRow) sellerRow = await fetchPublicSeller(data.seller_id);
+      sellerRef.current = sellerRow;
+      setSeller(sellerRow);
+    }
 
     const { data: bidsData } = await supabase
       .from('bids')
@@ -131,59 +139,57 @@ export default function ListingDetailPage() {
       .limit(20);
     if (bidsData) {
       const bidderIds = [...new Set(bidsData.map((b) => b.bidder_id).filter(Boolean))];
-      let people = [];
-      if (bidderIds.length > 0) {
+      const key = bidderIds.slice().sort().join(',');
+      if (key && key !== bidderKeyRef.current) {
         const { data: profs } = await supabase
           .from('public_profiles')
           .select('id, full_name, avatar_url')
           .in('id', bidderIds);
-        people = profs || [];
+        const byId = { ...peopleByIdRef.current };
+        (profs || []).forEach((p) => { byId[p.id] = p; });
+        peopleByIdRef.current = byId;
+        bidderKeyRef.current = key;
       }
-      setBids(bidsData.map((b) => ({ ...b, bidder: people.find((p) => p.id === b.bidder_id) || null })));
+      setBids(bidsData.map((b) => ({ ...b, bidder: peopleByIdRef.current[b.bidder_id] || null })));
+      // Eng yuqori stavka — eng oxirgi stavka; alohida so'rov shart emas.
+      setLatestBidderId(bidsData[0]?.bidder_id ?? null);
     }
 
-    const { data: newestBid } = await supabase
-      .from('bids')
-      .select('bidder_id')
-      .eq('listing_id', id)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    setLatestBidderId(newestBid?.bidder_id ?? null);
-
-    const { data: ratingsData } = await supabase
-      .from('ratings')
-      .select('*')
-      .eq('listing_id', id);
-    if (ratingsData) {
-      const raterIds = [...new Set(ratingsData.map((r) => r.rater_id).filter(Boolean))];
-      let raters = [];
-      if (raterIds.length > 0) {
-        const { data: raterProfs } = await supabase
-          .from('public_profiles')
-          .select('id, full_name, avatar_url')
-          .in('id', raterIds);
-        raters = raterProfs || [];
+    if (full) {
+      const { data: ratingsData } = await supabase
+        .from('ratings')
+        .select('*')
+        .eq('listing_id', id);
+      if (ratingsData) {
+        const raterIds = [...new Set(ratingsData.map((r) => r.rater_id).filter(Boolean))];
+        let raters = [];
+        if (raterIds.length > 0) {
+          const { data: raterProfs } = await supabase
+            .from('public_profiles')
+            .select('id, full_name, avatar_url')
+            .in('id', raterIds);
+          raters = raterProfs || [];
+        }
+        const withRaters = ratingsData.map((r) => ({
+          ...r,
+          rater: raters.find((p) => p.id === r.rater_id) || null,
+        }));
+        setRatings(withRaters);
+        if (user) {
+          const existing = withRaters.find((r) => r.rater_id === user.id);
+          setMyRating(existing || null);
+        }
       }
-      const withRaters = ratingsData.map((r) => ({
-        ...r,
-        rater: raters.find((p) => p.id === r.rater_id) || null,
-      }));
-      setRatings(withRaters);
+
       if (user) {
-        const existing = withRaters.find((r) => r.rater_id === user.id);
-        setMyRating(existing || null);
+        const { data: watchData } = await supabase
+          .from('watchlist')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('listing_id', id)
+          .maybeSingle();
+        setIsWatching(!!watchData);
       }
-    }
-
-    if (user) {
-      const { data: watchData } = await supabase
-        .from('watchlist')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('listing_id', id)
-        .maybeSingle();
-      setIsWatching(!!watchData);
     }
 
     if (user && data.status === 'active' && new Date(data.end_time) <= new Date()) {
@@ -287,32 +293,60 @@ export default function ListingDetailPage() {
     setSelectedImage(0);
     setBids([]);
     setSeller(null);
+    sellerRef.current = null;
+    bidderKeyRef.current = '';
+    peopleByIdRef.current = {};
     setRatings([]);
     setSellerPhone(null);
     setPhoneRevealed(false);
-    fetchListing();
-    // Auksion real vaqtda yangilanadi: yangi stavka yoki lot holati
-    // o'zgarganda darhol ko'rinadi. 30 sekundlik poll esa zaxira —
-    // realtime uzilib qolsa ham ma'lumot eskirib qolmaydi.
+
+    let timer = null;
+    let stopped = false;
+    let lastRun = 0;
+
+    const run = () => {
+      lastRun = Date.now();
+      fetchListing();
+    };
+
+    // Bir marta to'liq yuklash — reyting, watchlist va savol-javob ham.
+    lastRun = Date.now();
+    fetchListing({ full: true });
+
+    // Realtime hodisalari ham, 5 sekundlik zaxira poll ham bitta navbatga
+    // birlashtiriladi: bir vaqtda bittadan ortiq yangilanish bo'lmaydi,
+    // realtime hodisasi 1 sekund ichida ko'pi bilan bir marta ishlaydi.
+    const schedule = (immediate) => {
+      if (stopped || timer) return;
+      const since = Date.now() - lastRun;
+      const wait = immediate
+        ? Math.max(0, 1000 - since)
+        : Math.max(0, 5000 - since);
+      timer = setTimeout(() => {
+        timer = null;
+        if (!stopped) run();
+      }, wait);
+    };
+
     const channel = supabase
       .channel(`listing-live-${id}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'bids', filter: `listing_id=eq.${id}` },
-        () => fetchListing(),
+        () => schedule(true),
       )
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'listings', filter: `id=eq.${id}` },
-        () => fetchListing(),
+        () => schedule(true),
       )
       .subscribe();
-    // Realtime ikki oynada hali tasdiqlanmagan (bids jadvali nashriyotga
-    // qo'shilmagan bo'lishi mumkin), shuning uchun narx eskirib qolmasligi
-    // uchun 5 sekundlik zaxira yangilanish saqlanadi.
-    const interval = setInterval(fetchListing, 5000);
+
+    const interval = setInterval(() => schedule(false), 5000);
     return () => {
+      stopped = true;
       clearInterval(interval);
+      if (timer) clearTimeout(timer);
       supabase.removeChannel(channel);
     };
   }, [fetchListing, id]);
@@ -504,7 +538,7 @@ export default function ListingDetailPage() {
     }
     toast.success(t('listing.ratingSubmitted'));
     setShowRating(false);
-    fetchListing();
+    fetchListing({ full: true });
   };
 
   const handleSendMessage = async (e) => {
@@ -911,7 +945,7 @@ export default function ListingDetailPage() {
                           {placingBid ? <Loader2 className="h-4 w-4 animate-spin" /> : t('listing.placeBid')}
                         </Button>
                       </div>
-                      <div className="flex items-center gap-2 [@media(min-width:1024px)_and_(max-height:840px)]:hidden">
+                      <div className="flex items-center gap-2">
                         <span className="hidden shrink-0 text-[11px] text-muted-foreground sm:inline lg:hidden">{t('listing.quickBid')}</span>
                         <div className="grid flex-1 grid-cols-3 gap-2">
                           {[0, 1, 2].map((i) => (
