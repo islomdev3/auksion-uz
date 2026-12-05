@@ -797,12 +797,12 @@ export default function ListingDetailPage() {
             aks holda sahifa aylantirilganda sotuvchi kartasi stavka paneli
             tagiga kirib ketardi. Panel baland bo'lsa, o'zi ichida aylanadi. */}
         <div className="lg:space-y-6 max-lg:contents">
-        <div className="space-y-6 max-lg:contents lg:sticky lg:top-28 lg:self-start lg:space-y-3.5">
+        <div className="space-y-6 max-lg:contents lg:sticky lg:top-28 lg:self-start lg:space-y-3">
           <Card className="max-lg:order-4">
-            <CardContent className="space-y-4 p-4 sm:p-6 lg:space-y-2.5 lg:p-3">
+            <CardContent className="space-y-4 p-4 sm:p-6 lg:space-y-1.5 lg:p-2">
               {/* Narx — sahifaning eng yirik raqami; tugash vaqti shu kartada,
                   yonida turadi. Tor yon panelda ikkita ustun sig'maydi. */}
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 sm:p-4">
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 sm:p-4 lg:p-2">
                 <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
                   <div className="min-w-0">
                     <p className="text-micro font-semibold uppercase tracking-[0.06em] text-muted-foreground">
@@ -832,15 +832,15 @@ export default function ListingDetailPage() {
                     <div className="text-right">
                       <p className="text-micro font-semibold uppercase tracking-[0.06em] text-muted-foreground">
                         {t('listing.endsIn')}
+                        <span className="mt-0.5 block font-normal normal-case tracking-normal tabular-nums">
+                          {formatDateTime(listing.end_time)}
+                        </span>
                       </p>
                       <CountdownTimer
                         endTime={listing.end_time}
                         showIcon={false}
-                        className="mt-1 block text-xl font-bold tabular-nums sm:text-2xl"
+                        className="mt-0.5 block text-xl font-bold tabular-nums sm:text-2xl"
                       />
-                      <p className="mt-1 text-micro text-muted-foreground">
-                        {t('listing.endsAt')}: {formatDateTime(listing.end_time)}
-                      </p>
                     </div>
                   ) : (
                     <div className="text-right">
@@ -860,12 +860,12 @@ export default function ListingDetailPage() {
               </div>
 
               {isActive && !isOwnListing && (
-                <div className="space-y-3 rounded-lg border p-3 sm:p-4">
+                <div className="space-y-3 rounded-lg border p-3 sm:p-4 lg:space-y-1.5 lg:p-2">
                   {/* Yon panel tor (~280px): yorliq va summa yonma-yon sig'may,
                       "so'm" keyingi qatorga tushib ketardi — doim ustma-ust. */}
                   <div className="space-y-0.5">
                     <span className="block text-micro uppercase tracking-[0.08em] text-muted-foreground">{t('listing.nextMinBid')}</span>
-                    <span className="block whitespace-nowrap text-xl font-extrabold text-primary tabular-nums sm:text-h3">{formatPrice(minBid)} so'm</span>
+                    <span className="block whitespace-nowrap text-xl font-extrabold text-primary tabular-nums sm:text-h3 lg:text-lg">{formatPrice(minBid)} so'm</span>
                   </div>
 
                   {user ? (
@@ -877,14 +877,14 @@ export default function ListingDetailPage() {
                           onChange={(e) => setBidAmount(e.target.value)}
                           placeholder={String(minBid)}
                           min={minBid}
-                          className="flex-1"
+                          className="flex-1 lg:h-9"
                         />
-                        <Button onClick={handlePlaceBid} disabled={placingBid || isWaitingForAnotherBid}>
+                        <Button className="lg:h-9" onClick={handlePlaceBid} disabled={placingBid || isWaitingForAnotherBid}>
                           {placingBid ? <Loader2 className="h-4 w-4 animate-spin" /> : t('listing.placeBid')}
                         </Button>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="shrink-0 text-[11px] text-muted-foreground">{t('listing.quickBid')}</span>
+                        <span className="hidden shrink-0 text-[11px] text-muted-foreground sm:inline lg:hidden">{t('listing.quickBid')}</span>
                         <div className="grid flex-1 grid-cols-3 gap-2">
                           {[0, 1, 2].map((i) => (
                             <Button
@@ -892,7 +892,7 @@ export default function ListingDetailPage() {
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="px-2 text-xs tabular-nums"
+                              className="px-2 text-xs tabular-nums lg:h-8"
                               disabled={isWaitingForAnotherBid}
                               onClick={() => setBidAmount(String(minBid + i * listing.min_bid_step))}
                             >
@@ -919,11 +919,11 @@ export default function ListingDetailPage() {
           </Card>
 
         <Card className="max-lg:order-4">
-          <CardContent className="space-y-4 p-4 sm:p-6 lg:space-y-2.5 lg:p-3">
+          <CardContent className="space-y-4 p-4 sm:p-6 lg:space-y-1.5 lg:p-2">
               {isActive && !isOwnListing && user && listing.buy_now_price && (listing.current_price || listing.starting_price) < listing.buy_now_price && (
-                <div className="border-t pt-2">
+                <div className="border-t pt-2 lg:pt-1.5">
                   <Button
-                    className="h-9 w-full justify-between gap-2"
+                    className="h-9 w-full justify-between gap-2 lg:h-8"
                     onClick={handleBuyNow}
                     disabled={placingBid}
                   >
@@ -941,17 +941,17 @@ export default function ListingDetailPage() {
                 </div>
               )}
 
-              <div className="flex gap-2">
+              <div className="flex gap-2 lg:gap-1.5">
                 <Button
                   variant={isWatching ? 'default' : 'outline'}
                   size="sm"
-                  className="flex-1"
+                  className="flex-1 lg:h-8"
                   onClick={toggleWatch}
                 >
                   <Heart className={`h-4 w-4 mr-1 ${isWatching ? 'fill-current' : ''}`} />
                   {isWatching ? t('listing.watching') : t('listing.watch')}
                 </Button>
-                <Button variant="outline" size="sm" className="flex-1" asChild>
+                <Button variant="outline" size="sm" className="flex-1 lg:h-8" asChild>
                   <a href={telegramShareUrl} target="_blank" rel="noopener noreferrer">
                     <Send className="h-4 w-4 mr-1" />
                     {t('listing.shareTelegram')}
@@ -1099,12 +1099,12 @@ export default function ListingDetailPage() {
 
           {seller && (
             <Card className="max-lg:order-7 overflow-hidden">
-              <CardHeader className="pb-2 lg:pb-1.5">
+              <CardHeader className="pb-2 lg:pb-0.5">
                 <CardTitle className="text-lg lg:text-base">{t('listing.seller')}</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4 lg:space-y-3">
+              <CardContent className="space-y-4 lg:space-y-1.5 lg:px-3 lg:pb-3">
                 <Link to={`/profile/${seller.id}`} className="group flex items-start gap-3">
-                  <Avatar className="h-12 w-12 shrink-0 lg:h-10 lg:w-10">
+                  <Avatar className="h-12 w-12 shrink-0 lg:h-8 lg:w-8">
                     <AvatarFallback>
                       {seller.full_name?.[0]?.toUpperCase() || 'U'}
                     </AvatarFallback>
@@ -1131,17 +1131,17 @@ export default function ListingDetailPage() {
                   </div>
                 </Link>
 
-                <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center lg:p-2">
+                <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center lg:p-1">
                   <div>
-                    <p className="text-lg font-bold lg:text-base">{sellerStats.sold}</p>
+                    <p className="text-lg font-bold lg:text-sm">{sellerStats.sold}</p>
                     <p className="text-[11px] leading-tight text-muted-foreground">{t('listing.soldLots')}</p>
                   </div>
                   <div>
-                    <p className="text-lg font-bold lg:text-base">{sellerStats.active}</p>
+                    <p className="text-lg font-bold lg:text-sm">{sellerStats.active}</p>
                     <p className="text-[11px] leading-tight text-muted-foreground">{t('listing.activeLots')}</p>
                   </div>
                   <div>
-                    <p className="text-lg font-bold lg:text-base">
+                    <p className="text-lg font-bold lg:text-sm">
                       {sellerResponseMinutes != null ? formatDuration(sellerResponseMinutes, lang) : '—'}
                     </p>
                     <p className="text-[11px] leading-tight text-muted-foreground">{t('listing.avgResponse')}</p>
