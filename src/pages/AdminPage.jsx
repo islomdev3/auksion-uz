@@ -115,6 +115,14 @@ export default function AdminPage() {
   const isAdmin = profile?.is_admin === true;
   const resolveText = RESOLVE_TEXT[lang] || RESOLVE_TEXT.uz;
 
+  // Profil yuklanmasa sahifa abadiy spinner'da qolmasligi uchun qisqa kutish.
+  const [profileWaitDone, setProfileWaitDone] = useState(false);
+  useEffect(() => {
+    if (!user || profile) return;
+    const timer = setTimeout(() => setProfileWaitDone(true), 2500);
+    return () => clearTimeout(timer);
+  }, [user, profile]);
+
   // Shikoyat sababi bazada kod sifatida saqlanadi (spam, fake, ...).
   // Eski yozuvlarda erkin matn ham bo'lishi mumkin, shuning uchun noma'lum
   // qiymatlar o'z holicha ko'rsatiladi.
@@ -229,7 +237,7 @@ export default function AdminPage() {
     fetchRows();
   };
 
-  if (authLoading || (user && !profile)) {
+  if (authLoading || (user && !profile && !profileWaitDone)) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
