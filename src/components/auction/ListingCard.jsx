@@ -35,6 +35,8 @@ export function ListingCard({ listing }) {
           <img
             src={imageUrl}
             alt={listing.title}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             onError={(e) => {
               e.target.src = '/placeholder.svg';

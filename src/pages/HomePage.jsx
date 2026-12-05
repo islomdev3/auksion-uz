@@ -30,6 +30,9 @@ const regions = [
 ];
 
 const LISTING_SELECT = '*, category:categories(*), listing_images(*)';
+// Bir martada ko'rsatiladigan lotlar soni; "Ko'proq ko'rsatish" shuncha
+// qo'shib boradi, shunda 48 dan keyingi lotlar ham ko'rinadi.
+const PAGE_SIZE = 24;
 
 async function attachBidCounts(rows) {
   const ids = rows.map((r) => r.id);
@@ -59,11 +62,13 @@ export default function HomePage() {
 
   const [searchInput, setSearchInput] = useState(q);
   const [selectedCategory, setSelectedCategory] = useState(categoryParam);
-  const [condition, setCondition] = useState('all');
-  const [location, setLocation] = useState('all');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
+  const [condition, setCondition] = useState(searchParams.get('condition') || 'all');
+  const [location, setLocation] = useState(searchParams.get('location') || 'all');
+  const [minPrice, setMinPrice] = useState(searchParams.get('minPrice') || '');
+  const [maxPrice, setMaxPrice] = useState(searchParams.get('maxPrice') || '');
   const [sort, setSort] = useState('newest');
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
 
   const catScrollRef = useRef(null);
   const [catArrows, setCatArrows] = useState({ left: false, right: false });
@@ -78,6 +83,16 @@ export default function HomePage() {
 
   useEffect(() => {
     if (searchParams.get('sort') === 'endingSoon') setSort('endingSoon');
+  }, [searchParams]);
+
+  // Narx, holat va joylashuv ham havolada saqlanadi: sahifa yangilanganda
+  // yoki havola ulashilganda filtrlar yo'qolmaydi.
+  useEffect(() => {
+    setCondition(searchParams.get('condition') || 'all');
+    setLocation(searchParams.get('location') || 'all');
+    setMinPrice(searchParams.get('minPrice') || '');
+    setMaxPrice(searchParams.get('maxPrice') || '');
+    setPage(0);
   }, [searchParams]);
 
   useEffect(() => {
@@ -132,7 +147,7 @@ export default function HomePage() {
         query = query.order('created_at', { ascending: false });
     }
 
-    const { data, error } = await query.limit(48);
+    const { data, error } = await query.limit(PAGE_SIZE * (page + 1));
     if (error || !data) {
       // Fon yangilanishidagi xato mavjud katalogni o'chirmaydi.
       if (!silent) {
@@ -144,8 +159,9 @@ export default function HomePage() {
     }
 
     setListings(await attachBidCounts(data));
+    setHasMore(data.length >= PAGE_SIZE * (page + 1));
     setLoading(false);
-  }, [selectedCategory, condition, location, minPrice, maxPrice, sort, categories, q]);
+  }, [selectedCategory, condition, location, minPrice, maxPrice, sort, categories, q, page]);
 
   useEffect(() => {
     fetchListings();
@@ -226,6 +242,15 @@ export default function HomePage() {
     };
     fetchLotOfDay();
   }, []);
+
+  // Filtrni almashtirishda URL ham yangilanadi (tarixni to'ldirmaslik uchun
+  // replace bilan), shu bilan orqaga qaytishda tanlov saqlanadi.
+  const setFilter = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+    if (!value || value === 'all') next.delete(key);
+    else next.set(key, value);
+    setSearchParams(next, { replace: true });
+  };
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -360,6 +385,8 @@ export default function HomePage() {
                 <img
                   src={lotOfDay.listing_images?.[0]?.image_url || '/placeholder.svg'}
                   alt={lotOfDay.title}
+                  loading="lazy"
+                  decoding="async"
                   className="h-[76px] w-[76px] shrink-0 rounded-xl object-cover"
                   onError={(e) => { e.target.src = '/placeholder.svg'; }}
                 />
@@ -537,7 +564,7 @@ export default function HomePage() {
 
           </div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:overflow-visible md:pb-0">
-            <Select value={condition} onValueChange={setCondition}>
+            <Select value={condition} onValueChange={(v) => setFilter('condition', v)}>
               <SelectTrigger className="h-10 w-40 shrink-0 bg-card">
                 <SelectValue />
               </SelectTrigger>
@@ -548,7 +575,7 @@ export default function HomePage() {
                 <SelectItem value="repair">{t('filter.repair')}</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={location} onValueChange={setLocation}>
+            <Select value={location} onValueChange={(v) => setFilter('location', v)}>
               <SelectTrigger className="h-10 w-48 shrink-0 bg-card">
                 <SelectValue />
               </SelectTrigger>
@@ -564,7 +591,7 @@ export default function HomePage() {
               min="0"
               placeholder={t('filter.minPrice')}
               value={minPrice}
-              onChange={(e) => setMinPrice(e.target.value)}
+              onChange={(e) => setFilter('minPrice', e.target.value)}
               className="h-10 w-28 shrink-0 bg-card"
             />
             <Input
@@ -572,7 +599,7 @@ export default function HomePage() {
               min="0"
               placeholder={t('filter.maxPrice')}
               value={maxPrice}
-              onChange={(e) => setMaxPrice(e.target.value)}
+              onChange={(e) => setFilter('maxPrice', e.target.value)}
               className="h-10 w-28 shrink-0 bg-card"
             />
             <Select value={sort} onValueChange={setSort}>
@@ -644,11 +671,20 @@ export default function HomePage() {
             </div>
           )
         ) : (
+          <>
           <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
             {listings.map((listing) => (
               <ListingCard key={listing.id} listing={listing} />
             ))}
           </div>
+          {hasMore && (
+            <div className="mt-8 flex justify-center">
+              <Button variant="outline" onClick={() => setPage((p) => p + 1)}>
+                {t('home.loadMore')}
+              </Button>
+            </div>
+          )}
+          </>
         )}
 
         {ended.length > 0 && (

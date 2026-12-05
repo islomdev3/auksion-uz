@@ -55,11 +55,21 @@ export function Header() {
       if (data) setNotifications(data);
     };
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 10000);
+    // Yangi bildirishnoma darhol keladi; 15 sekundlik poll — zaxira.
+    const channel = supabase
+      .channel(`notifications-live-${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
+        fetchNotifications,
+      )
+      .subscribe();
+    const interval = setInterval(fetchNotifications, 15000);
     // Tarix sahifasida o'qilgan deb belgilanganda belgi darhol yangilanadi.
     window.addEventListener('notifications-read', fetchNotifications);
     return () => {
       clearInterval(interval);
+      supabase.removeChannel(channel);
       window.removeEventListener('notifications-read', fetchNotifications);
     };
   }, [user]);

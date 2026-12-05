@@ -36,7 +36,7 @@ export default function MyActivityPage() {
     setError(null);
     let result;
     if (tab === 'listings') {
-      result = await supabase.from('listings').select(LISTING_SELECT).eq('seller_id', user.id).order('created_at', { ascending: false });
+      result = await supabase.from('listings').select(LISTING_SELECT).eq('seller_id', user.id).order('created_at', { ascending: false }).limit(100);
     } else if (tab === 'won') {
       // Faqat haqiqatan yutilgan (yakunlangan) lotlar — hozir eng yuqori
       // stavka qo'yilgan faol lotlar bu ro'yxatga tushmasligi kerak.
@@ -45,13 +45,15 @@ export default function MyActivityPage() {
         .select(LISTING_SELECT)
         .eq('winner_id', user.id)
         .eq('status', 'sold')
-        .order('end_time', { ascending: false });
+        .order('end_time', { ascending: false })
+        .limit(100);
     } else if (tab === 'bids') {
       const { data: bidRows, error: bidErr } = await supabase
         .from('bids')
         .select('listing_id, amount, created_at')
         .eq('bidder_id', user.id)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(300);
       if (bidErr) {
         setError(bidErr.message);
         setLoading(false);
@@ -63,12 +65,13 @@ export default function MyActivityPage() {
         setLoading(false);
         return;
       }
-      result = await supabase.from('listings').select(LISTING_SELECT).in('id', ids);
+      result = await supabase.from('listings').select(LISTING_SELECT).in('id', ids.slice(0, 100));
     } else {
       const { data: watchRows, error: watchErr } = await supabase
         .from('watchlist')
         .select('listing_id')
-        .eq('user_id', user.id);
+        .eq('user_id', user.id)
+        .limit(100);
       if (watchErr) {
         setError(watchErr.message);
         setLoading(false);
@@ -80,7 +83,7 @@ export default function MyActivityPage() {
         setLoading(false);
         return;
       }
-      result = await supabase.from('listings').select(LISTING_SELECT).in('id', ids);
+      result = await supabase.from('listings').select(LISTING_SELECT).in('id', ids.slice(0, 100));
     }
 
     if (result.error) {

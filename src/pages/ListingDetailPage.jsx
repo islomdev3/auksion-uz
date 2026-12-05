@@ -291,9 +291,28 @@ export default function ListingDetailPage() {
     setSellerPhone(null);
     setPhoneRevealed(false);
     fetchListing();
-    const interval = setInterval(fetchListing, 5000);
-    return () => clearInterval(interval);
-  }, [fetchListing]);
+    // Auksion real vaqtda yangilanadi: yangi stavka yoki lot holati
+    // o'zgarganda darhol ko'rinadi. 30 sekundlik poll esa zaxira —
+    // realtime uzilib qolsa ham ma'lumot eskirib qolmaydi.
+    const channel = supabase
+      .channel(`listing-live-${id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'bids', filter: `listing_id=eq.${id}` },
+        () => fetchListing(),
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'listings', filter: `id=eq.${id}` },
+        () => fetchListing(),
+      )
+      .subscribe();
+    const interval = setInterval(fetchListing, 30000);
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, [fetchListing, id]);
 
   useEffect(() => {
     if (listing) fetchExtras(listing);
@@ -325,7 +344,8 @@ export default function ListingDetailPage() {
     setPlacingBid(false);
 
     if (error) {
-      toast.error(error.message);
+      console.error(error);
+      toast.error(t('common.error'));
       return;
     }
 
@@ -412,7 +432,8 @@ export default function ListingDetailPage() {
     });
     setPostingQuestion(false);
     if (error) {
-      toast.error(error.message);
+      console.error(error);
+      toast.error(t('common.error'));
       return;
     }
     setQuestionText('');
@@ -430,7 +451,8 @@ export default function ListingDetailPage() {
       .eq('id', question.id);
     setAnsweringId(null);
     if (error) {
-      toast.error(error.message);
+      console.error(error);
+      toast.error(t('common.error'));
       return;
     }
     setAnswerDrafts((prev) => ({ ...prev, [question.id]: '' }));
@@ -449,7 +471,8 @@ export default function ListingDetailPage() {
     });
     setSubmittingReport(false);
     if (error) {
-      toast.error(error.message);
+      console.error(error);
+      toast.error(t('common.error'));
       return;
     }
     toast.success(t('report.success'));
@@ -472,7 +495,8 @@ export default function ListingDetailPage() {
     });
     setSubmittingRating(false);
     if (error) {
-      toast.error(error.message);
+      console.error(error);
+      toast.error(t('common.error'));
       return;
     }
     toast.success(t('listing.ratingSubmitted'));
@@ -497,7 +521,8 @@ export default function ListingDetailPage() {
     });
     setSendingMessage(false);
     if (error) {
-      toast.error(error.message);
+      console.error(error);
+      toast.error(t('common.error'));
       return;
     }
     toast.success(t('listing.messageSent'));
@@ -621,7 +646,7 @@ export default function ListingDetailPage() {
                       selectedImage === i ? 'border-primary' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <img src={img.image_url} alt="" className="w-full h-full object-cover"
+                    <img src={img.image_url} alt={listing.title} loading="lazy" decoding="async" className="w-full h-full object-cover"
                       onError={(e) => { e.target.src = '/placeholder.svg'; }} />
                   </button>
                 ))}
@@ -816,7 +841,7 @@ export default function ListingDetailPage() {
                       {formatPrice(listing.current_price || listing.starting_price)}
                       <span className="ml-1.5 text-meta font-medium tracking-normal text-muted-foreground">so'm</span>
                     </p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-micro text-muted-foreground tabular-nums">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-micro text-muted-foreground tabular-nums [@media(min-width:1024px)_and_(max-height:660px)]:hidden">
                       <span className="flex items-center gap-1">
                         <Gavel className="h-3 w-3" />{formatBidCount(listing?.bid_count ?? bids.length, lang)}
                       </span>
@@ -832,7 +857,7 @@ export default function ListingDetailPage() {
                     <div className="text-right">
                       <p className="text-micro font-semibold uppercase tracking-[0.06em] text-muted-foreground">
                         {t('listing.endsIn')}
-                        <span className="mt-0.5 block font-normal normal-case tracking-normal tabular-nums">
+                        <span className="mt-0.5 block font-normal normal-case tracking-normal tabular-nums [@media(min-width:1024px)_and_(max-height:840px)]:hidden">
                           {formatDateTime(listing.end_time)}
                         </span>
                       </p>
@@ -883,7 +908,7 @@ export default function ListingDetailPage() {
                           {placingBid ? <Loader2 className="h-4 w-4 animate-spin" /> : t('listing.placeBid')}
                         </Button>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 [@media(min-width:1024px)_and_(max-height:840px)]:hidden">
                         <span className="hidden shrink-0 text-[11px] text-muted-foreground sm:inline lg:hidden">{t('listing.quickBid')}</span>
                         <div className="grid flex-1 grid-cols-3 gap-2">
                           {[0, 1, 2].map((i) => (
@@ -1124,14 +1149,14 @@ export default function ListingDetailPage() {
                       <span>•</span>
                       <span>{formatReviewCount(seller.rating_count, lang)}</span>
                     </div>
-                    <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                    <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground [@media(min-width:1024px)_and_(max-height:840px)]:hidden">
                       <Calendar className="h-3 w-3" />
                       {formatMemberSince(seller.created_at, lang)}
                     </p>
                   </div>
                 </Link>
 
-                <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center lg:p-1">
+                <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center lg:p-1 [@media(min-width:1024px)_and_(max-height:760px)]:hidden">
                   <div>
                     <p className="text-lg font-bold lg:text-sm">{sellerStats.sold}</p>
                     <p className="text-[11px] leading-tight text-muted-foreground">{t('listing.soldLots')}</p>
