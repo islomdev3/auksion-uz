@@ -438,7 +438,7 @@ export default function HomePage() {
             <div
               ref={catScrollRef}
               onScroll={updateCatArrows}
-              className="flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-2"
+              className="flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-1.5"
             >
               {/* Uzum uslubidagi mobil qator: "Barchasi" plitkasi va doiraviy
                   ikonkalar; planshet/desktopda esa pill-chiplar qoladi. */}
@@ -446,7 +446,7 @@ export default function HomePage() {
                 type="button"
                 onClick={() => chooseCategory('all')}
                 aria-pressed={selectedCategory === 'all'}
-                className="group flex shrink-0 flex-col items-center gap-1 rounded-xl px-1 py-1 text-[11px] font-medium text-muted-foreground transition-colors sm:hidden"
+                className="group flex w-[72px] shrink-0 flex-col items-center gap-1 rounded-xl py-1 text-[11px] font-medium text-muted-foreground transition-colors sm:hidden"
               >
                 <span
                   className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors ${
@@ -457,7 +457,7 @@ export default function HomePage() {
                 >
                   <LayoutGrid className="h-5 w-5" />
                 </span>
-                <span className="whitespace-nowrap">{t('filter.all')}</span>
+                <span className="w-full truncate text-center sm:w-auto">{t('filter.all')}</span>
               </button>
               {categories.map((cat) => {
                 const Icon = iconMap[cat.icon] || Package;
@@ -468,7 +468,7 @@ export default function HomePage() {
                     type="button"
                     onClick={() => chooseCategory(cat.slug)}
                     aria-pressed={isActive}
-                    className={`group flex shrink-0 flex-col items-center gap-1 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors duration-200 sm:flex-row sm:gap-2 sm:rounded-full sm:border sm:px-4 sm:py-2 sm:text-sm sm:shadow-sm ${
+                    className={`group flex w-[72px] shrink-0 flex-col items-center gap-1 rounded-xl py-1 text-[11px] font-medium transition-colors duration-200 sm:w-auto sm:flex-row sm:gap-2 sm:rounded-full sm:border sm:px-4 sm:py-2 sm:text-sm sm:shadow-sm ${
                       isActive
                         ? 'text-primary sm:border-primary sm:bg-primary sm:text-primary-foreground'
                         : 'text-muted-foreground sm:border-border sm:bg-background hover:sm:border-primary/40 hover:sm:text-foreground'
@@ -481,7 +481,7 @@ export default function HomePage() {
                     >
                       <Icon className="h-5 w-5 transition-transform duration-200 group-hover:scale-110 sm:h-4 sm:w-4" />
                     </span>
-                    <span className="whitespace-nowrap">{getCategoryName(cat, lang)}</span>
+                    <span className="w-full truncate text-center sm:w-auto">{getCategoryName(cat, lang)}</span>
                   </button>
                 );
               })}
