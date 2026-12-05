@@ -89,9 +89,9 @@ export function formatMemberSince(date, lang = 'uz') {
   return `${month} ${d.getFullYear()} dan beri`;
 }
 
-export function timeLeft(endTime) {
+export function timeLeft(endTime, nowMs = Date.now()) {
   const end = new Date(endTime).getTime();
-  const now = Date.now();
+  const now = nowMs;
   const diff = end - now;
 
   if (diff <= 0) {

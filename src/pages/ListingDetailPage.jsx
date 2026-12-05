@@ -22,8 +22,8 @@ import { CountdownTimer } from '@/components/auction/CountdownTimer';
 import { useLanguage } from '@/lib/i18n/context';
 import { useAuth } from '@/lib/auth/context';
 import { supabase } from '@/lib/supabase/client';
-import {
-  formatPrice, formatBidCount, formatImageCount, formatReviewCount, formatDateTime, formatMemberSince, formatDuration,
+import { serverNowMs } from '@/lib/serverTime';
+import { formatPrice, formatBidCount, formatImageCount, formatReviewCount, formatDateTime, formatMemberSince, formatDuration,
   getCategoryName, getConditionLabel, getStatusLabel, getFuelLabel, getTransmissionLabel,
 } from '@/lib/format';
 import { toast } from 'sonner';
@@ -108,14 +108,6 @@ export default function ListingDetailPage() {
   const sellerRef = useRef(null);
   const bidderKeyRef = useRef('');
   const peopleByIdRef = useRef({});
-  // Qo'lda (masalan stavkadan keyin) chaqirilgan yangilanish ham xuddi
-  // realtime/poll kabi bitta navbat orqali o'tadi — ustma-ust so'rov yo'q.
-  const refreshRef = useRef(null);
-  const refreshNow = useCallback((full = false) => {
-    if (refreshRef.current) refreshRef.current(full);
-    else fetchListing({ full });
-  }, [fetchListing]);
-
   const fetchListing = useCallback(async ({ full = false } = {}) => {
     const { data, error } = await supabase
       .from('listings')
@@ -199,7 +191,7 @@ export default function ListingDetailPage() {
       }
     }
 
-    if (user && data.status === 'active' && new Date(data.end_time) <= new Date()) {
+    if (user && data.status === 'active' && new Date(data.end_time).getTime() <= serverNowMs()) {
       await supabase.rpc('finalize_auction', { p_listing_id: id });
       const { data: updated } = await supabase
         .from('listings')
@@ -213,6 +205,14 @@ export default function ListingDetailPage() {
 
     setLoading(false);
   }, [id, user]);
+
+  // Qo'lda (masalan stavkadan keyin) chaqirilgan yangilanish ham xuddi
+  // realtime/poll kabi bitta navbat orqali o'tadi — ustma-ust so'rov yo'q.
+  const refreshRef = useRef(null);
+  const refreshNow = useCallback((full = false) => {
+    if (refreshRef.current) refreshRef.current(full);
+    else fetchListing({ full });
+  }, [fetchListing]);
 
   // Sotuvchi statistikasi, savol-javob va aloqa ma'lumotlari — har 5 sekundda
   // emas, faqat kerak bo'lganda yangilanadi.
@@ -418,6 +418,10 @@ export default function ListingDetailPage() {
 
     toast.success(t('listing.bidPlaced'));
     setBidAmount('');
+    // Anti-snipe uzaytirgan bo'lsa, hisoblagich darhol yangi vaqtga o'tadi.
+    if (data?.end_time) {
+      setListing((prev) => (prev ? { ...prev, end_time: data.end_time } : prev));
+    }
     refreshNow();
   };
 

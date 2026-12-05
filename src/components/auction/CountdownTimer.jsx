@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { timeLeft } from '@/lib/format';
+import { serverNowMs } from '@/lib/serverTime';
 import { useLanguage } from '@/lib/i18n/context';
 
 export function CountdownTimer({ endTime, className = '', showIcon = true, compact = false }) {
   const { t } = useLanguage();
-  const [time, setTime] = useState(() => timeLeft(endTime));
+  // Hisoblagich server vaqti bo'yicha yuradi — foydalanuvchi soati noto'g'ri
+  // bo'lsa ham tugash vaqti bir xil ko'rinadi.
+  const [time, setTime] = useState(() => timeLeft(endTime, serverNowMs()));
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setTime(timeLeft(endTime));
+      setTime(timeLeft(endTime, serverNowMs()));
     }, 1000);
     return () => clearInterval(interval);
   }, [endTime]);

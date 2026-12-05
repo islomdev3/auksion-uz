@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, useLocation, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { LanguageProvider, useLanguage } from '@/lib/i18n/context';
@@ -8,6 +8,7 @@ import { Footer } from '@/components/layout/Footer';
 import { Toaster } from '@/components/ui/sonner';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Loader2 } from 'lucide-react';
+import { syncServerTime } from '@/lib/serverTime';
 
 // Har bir sahifa alohida bo'lakda yuklanadi — birinchi ochilish tezroq
 // bo'ladi, og'ir sahifalar (lot, admin) faqat kerak bo'lganda keladi.
@@ -50,6 +51,14 @@ function NotFoundPage() {
 export default function App() {
   const { pathname } = useLocation();
   const isAuthPage = pathname === '/login' || pathname === '/register';
+
+  // Server soatini bir marta va har daqiqada sinxronlaymiz — hisoblagichlar
+  // shu ofset bo'yicha yuradi.
+  useEffect(() => {
+    syncServerTime();
+    const interval = setInterval(syncServerTime, 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <LanguageProvider>
