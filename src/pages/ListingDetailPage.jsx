@@ -307,7 +307,10 @@ export default function ListingDetailPage() {
         () => fetchListing(),
       )
       .subscribe();
-    const interval = setInterval(fetchListing, 30000);
+    // Realtime ikki oynada hali tasdiqlanmagan (bids jadvali nashriyotga
+    // qo'shilmagan bo'lishi mumkin), shuning uchun narx eskirib qolmasligi
+    // uchun 5 sekundlik zaxira yangilanish saqlanadi.
+    const interval = setInterval(fetchListing, 5000);
     return () => {
       clearInterval(interval);
       supabase.removeChannel(channel);
