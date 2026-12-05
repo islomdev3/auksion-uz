@@ -797,9 +797,9 @@ export default function ListingDetailPage() {
             aks holda sahifa aylantirilganda sotuvchi kartasi stavka paneli
             tagiga kirib ketardi. Panel baland bo'lsa, o'zi ichida aylanadi. */}
         <div className="lg:space-y-6 max-lg:contents">
-        <div className="space-y-6 max-lg:contents lg:sticky lg:top-28 lg:self-start">
+        <div className="space-y-6 max-lg:contents lg:sticky lg:top-28 lg:self-start lg:space-y-3.5">
           <Card className="max-lg:order-4">
-            <CardContent className="p-4 space-y-4 sm:p-6">
+            <CardContent className="space-y-4 p-4 sm:p-6 lg:space-y-2.5 lg:p-3">
               {/* Narx — sahifaning eng yirik raqami; tugash vaqti shu kartada,
                   yonida turadi. Tor yon panelda ikkita ustun sig'maydi. */}
               <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 sm:p-4">
@@ -883,9 +883,9 @@ export default function ListingDetailPage() {
                           {placingBid ? <Loader2 className="h-4 w-4 animate-spin" /> : t('listing.placeBid')}
                         </Button>
                       </div>
-                      <div>
-                        <p className="mb-1 text-xs text-muted-foreground">{t('listing.quickBid')}</p>
-                        <div className="grid grid-cols-3 gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="shrink-0 text-[11px] text-muted-foreground">{t('listing.quickBid')}</span>
+                        <div className="grid flex-1 grid-cols-3 gap-2">
                           {[0, 1, 2].map((i) => (
                             <Button
                               key={i}
@@ -915,83 +915,22 @@ export default function ListingDetailPage() {
                 </div>
               )}
 
-                          </CardContent>
+            </CardContent>
           </Card>
 
-          {seller && (
-            <Card className="max-lg:order-7 overflow-hidden">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg">{t('listing.seller')}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Link to={`/profile/${seller.id}`} className="group flex items-start gap-3">
-                  <Avatar className="h-12 w-12 shrink-0">
-                    <AvatarFallback>
-                      {seller.full_name?.[0]?.toUpperCase() || 'U'}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 font-medium group-hover:text-primary transition-colors">
-                      <span className="truncate">{seller.full_name || t('common.unknownUser')}</span>
-                      {isVerifiedSeller && (
-                        <BadgeCheck className="h-4 w-4 shrink-0 text-primary" title={t('listing.verifiedSeller')} />
-                      )}
-                    </p>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-0.5">
-                        <Star className="h-3 w-3 fill-warning text-warning" />
-                        {seller.rating_avg > 0 ? Number(seller.rating_avg).toFixed(1) : t('listing.newSeller')}
-                      </span>
-                      <span>•</span>
-                      <span>{formatReviewCount(seller.rating_count, lang)}</span>
-                    </div>
-                    <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                      <Calendar className="h-3 w-3" />
-                      {formatMemberSince(seller.created_at, lang)}
-                    </p>
-                  </div>
-                </Link>
-
-                <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center">
-                  <div>
-                    <p className="text-lg font-bold">{sellerStats.sold}</p>
-                    <p className="text-[11px] leading-tight text-muted-foreground">{t('listing.soldLots')}</p>
-                  </div>
-                  <div>
-                    <p className="text-lg font-bold">{sellerStats.active}</p>
-                    <p className="text-[11px] leading-tight text-muted-foreground">{t('listing.activeLots')}</p>
-                  </div>
-                  <div>
-                    <p className="text-lg font-bold">
-                      {sellerResponseMinutes != null ? formatDuration(sellerResponseMinutes, lang) : '—'}
-                    </p>
-                    <p className="text-[11px] leading-tight text-muted-foreground">{t('listing.avgResponse')}</p>
-                  </div>
-                </div>
-
-                {isActive && (
-                  <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                    <Lock className="mt-0.5 h-3 w-3 shrink-0" />
-                    {t('listing.contactLocked')}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          )}
-        </div>
-
         <Card className="max-lg:order-4">
-          <CardContent className="p-4 space-y-4 sm:p-6">
-{isActive && !isOwnListing && user && listing.buy_now_price && (listing.current_price || listing.starting_price) < listing.buy_now_price && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium flex items-center gap-1">
+          <CardContent className="space-y-4 p-4 sm:p-6 lg:space-y-2.5 lg:p-3">
+              {isActive && !isOwnListing && user && listing.buy_now_price && (listing.current_price || listing.starting_price) < listing.buy_now_price && (
+                <div className="border-t pt-2">
+                  <Button
+                    className="h-9 w-full justify-between gap-2"
+                    onClick={handleBuyNow}
+                    disabled={placingBid}
+                  >
+                    <span className="flex items-center gap-1">
                       <ShoppingCart className="h-4 w-4" /> {t('listing.buyNow')}
                     </span>
-                    <span className="text-meta font-bold text-primary tabular-nums">{formatPrice(listing.buy_now_price)} so'm</span>
-                  </div>
-                  <Button className="w-full" onClick={handleBuyNow} disabled={placingBid}>
-                    {t('listing.buyNow')}
+                    <span className="text-meta font-semibold tabular-nums">{formatPrice(listing.buy_now_price)} so'm</span>
                   </Button>
                 </div>
               )}
@@ -1021,16 +960,23 @@ export default function ListingDetailPage() {
                 <Button variant="outline" size="sm" onClick={copyShareLink} aria-label={t('listing.copyLink')}>
                   <Copy className="h-4 w-4" />
                 </Button>
+                {/* Shikoyat qotib turgan panelni uzaytirmasligi uchun qator ichida
+                    ikonka tugma sifatida turadi. */}
+                {!isOwnListing && user && (
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setShowReport(true)}
+                    aria-label={t('listing.report')}
+                    title={t('listing.report')}
+                  >
+                    <Flag className="h-4 w-4" />
+                  </Button>
+                )}
               </div>
 
               {!isOwnListing && user && (
                 <Dialog open={showReport} onOpenChange={setShowReport}>
-                  <DialogTrigger asChild>
-                    <Button variant="ghost" size="sm" className="w-full text-muted-foreground">
-                      <Flag className="h-4 w-4 mr-1" />
-                      {t('listing.report')}
-                    </Button>
-                  </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
                       <DialogTitle>{t('report.title')}</DialogTitle>
@@ -1150,6 +1096,69 @@ export default function ListingDetailPage() {
               )}
           </CardContent>
         </Card>
+
+          {seller && (
+            <Card className="max-lg:order-7 overflow-hidden">
+              <CardHeader className="pb-2 lg:pb-1.5">
+                <CardTitle className="text-lg lg:text-base">{t('listing.seller')}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 lg:space-y-3">
+                <Link to={`/profile/${seller.id}`} className="group flex items-start gap-3">
+                  <Avatar className="h-12 w-12 shrink-0 lg:h-10 lg:w-10">
+                    <AvatarFallback>
+                      {seller.full_name?.[0]?.toUpperCase() || 'U'}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 font-medium group-hover:text-primary transition-colors">
+                      <span className="truncate">{seller.full_name || t('common.unknownUser')}</span>
+                      {isVerifiedSeller && (
+                        <BadgeCheck className="h-4 w-4 shrink-0 text-primary" title={t('listing.verifiedSeller')} />
+                      )}
+                    </p>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <span className="flex items-center gap-0.5">
+                        <Star className="h-3 w-3 fill-warning text-warning" />
+                        {seller.rating_avg > 0 ? Number(seller.rating_avg).toFixed(1) : t('listing.newSeller')}
+                      </span>
+                      <span>•</span>
+                      <span>{formatReviewCount(seller.rating_count, lang)}</span>
+                    </div>
+                    <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                      <Calendar className="h-3 w-3" />
+                      {formatMemberSince(seller.created_at, lang)}
+                    </p>
+                  </div>
+                </Link>
+
+                <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-center lg:p-2">
+                  <div>
+                    <p className="text-lg font-bold lg:text-base">{sellerStats.sold}</p>
+                    <p className="text-[11px] leading-tight text-muted-foreground">{t('listing.soldLots')}</p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold lg:text-base">{sellerStats.active}</p>
+                    <p className="text-[11px] leading-tight text-muted-foreground">{t('listing.activeLots')}</p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold lg:text-base">
+                      {sellerResponseMinutes != null ? formatDuration(sellerResponseMinutes, lang) : '—'}
+                    </p>
+                    <p className="text-[11px] leading-tight text-muted-foreground">{t('listing.avgResponse')}</p>
+                  </div>
+                </div>
+
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        {seller && isActive && (
+          <p className="hidden items-start gap-1.5 text-xs text-muted-foreground lg:flex">
+            <Lock className="mt-0.5 h-3 w-3 shrink-0" />
+            {t('listing.contactLocked')}
+          </p>
+        )}
 
           <div className="hidden items-center gap-2 text-xs text-muted-foreground lg:flex">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
