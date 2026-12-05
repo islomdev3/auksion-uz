@@ -108,6 +108,13 @@ export default function ListingDetailPage() {
   const sellerRef = useRef(null);
   const bidderKeyRef = useRef('');
   const peopleByIdRef = useRef({});
+  // Qo'lda (masalan stavkadan keyin) chaqirilgan yangilanish ham xuddi
+  // realtime/poll kabi bitta navbat orqali o'tadi — ustma-ust so'rov yo'q.
+  const refreshRef = useRef(null);
+  const refreshNow = useCallback((full = false) => {
+    if (refreshRef.current) refreshRef.current(full);
+    else fetchListing({ full });
+  }, [fetchListing]);
 
   const fetchListing = useCallback(async ({ full = false } = {}) => {
     const { data, error } = await supabase
@@ -302,16 +309,9 @@ export default function ListingDetailPage() {
 
     let timer = null;
     let stopped = false;
+    let inflight = false;
+    let pending = false;
     let lastRun = 0;
-
-    const run = () => {
-      lastRun = Date.now();
-      fetchListing();
-    };
-
-    // Bir marta to'liq yuklash — reyting, watchlist va savol-javob ham.
-    lastRun = Date.now();
-    fetchListing({ full: true });
 
     // Realtime hodisalari ham, 5 sekundlik zaxira poll ham bitta navbatga
     // birlashtiriladi: bir vaqtda bittadan ortiq yangilanish bo'lmaydi,
@@ -324,9 +324,33 @@ export default function ListingDetailPage() {
         : Math.max(0, 5000 - since);
       timer = setTimeout(() => {
         timer = null;
-        if (!stopped) run();
+        if (!stopped) run(false);
       }, wait);
     };
+
+    const run = async (full = false) => {
+      // Oldingi so'rov hali tugamagan bo'lsa, ikkinchisini ustiga yubormaymiz:
+      // uni navbatga qo'yamiz, joriysi tugagach bittasi ishlaydi.
+      if (inflight) {
+        pending = true;
+        return;
+      }
+      inflight = true;
+      lastRun = Date.now();
+      try {
+        await fetchListing({ full });
+      } finally {
+        inflight = false;
+        if (pending && !stopped) {
+          pending = false;
+          schedule(true);
+        }
+      }
+    };
+
+    refreshRef.current = run;
+    // Bir marta to'liq yuklash — reyting, watchlist va savol-javob ham.
+    run(true);
 
     const channel = supabase
       .channel(`listing-live-${id}`)
@@ -345,6 +369,7 @@ export default function ListingDetailPage() {
     const interval = setInterval(() => schedule(false), 5000);
     return () => {
       stopped = true;
+      refreshRef.current = null;
       clearInterval(interval);
       if (timer) clearTimeout(timer);
       supabase.removeChannel(channel);
@@ -393,7 +418,7 @@ export default function ListingDetailPage() {
 
     toast.success(t('listing.bidPlaced'));
     setBidAmount('');
-    fetchListing();
+    refreshNow();
   };
 
   const handleBuyNow = async () => {
@@ -405,8 +430,7 @@ export default function ListingDetailPage() {
     const { data, error } = await supabase.rpc('buy_now', { p_listing_id: id });
     if (!error && data?.success) {
       toast.success(t('listing.buyNowSuccess'));
-      fetchListing();
-      fetchExtras(listing);
+      refreshNow(true);
     } else {
       toast.error(error?.message || data?.error || t('common.error'));
     }
@@ -538,7 +562,7 @@ export default function ListingDetailPage() {
     }
     toast.success(t('listing.ratingSubmitted'));
     setShowRating(false);
-    fetchListing({ full: true });
+    refreshNow(true);
   };
 
   const handleSendMessage = async (e) => {
