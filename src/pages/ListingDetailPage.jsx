@@ -796,7 +796,7 @@ export default function ListingDetailPage() {
         {/* Desktopda butun o'ng panel (stavka + sotuvchi) birga qotib turadi:
             aks holda sahifa aylantirilganda sotuvchi kartasi stavka paneli
             tagiga kirib ketardi. Panel baland bo'lsa, o'zi ichida aylanadi. */}
-        <div className="space-y-6 max-lg:contents lg:sticky lg:top-24 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:scrollbar-thin">
+        <div className="space-y-6 max-lg:contents lg:sticky lg:top-24 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:scrollbar-thin">
           <Card className="max-lg:order-4">
             <CardContent className="p-4 space-y-4 sm:p-6">
               {/* Narx — sahifaning eng yirik raqami; tugash vaqti shu kartada,
