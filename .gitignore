@@ -46,3 +46,6 @@ next-env.d.ts
 /.bolt
 /.cloud-attachments
 /.freebuff
+
+# Brend OG rasmi sayt bilan birga yuborilishi kerak
+!public/og-cover.jpg
