@@ -9,12 +9,20 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
-    resolve: { alias: { '@': path.resolve(__dirname, './src') } },
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, './src'),
+      },
+    },
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl),
       'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),
     },
-    optimizeDeps: { exclude: [] },
-    build: { outDir: 'dist' },
+    optimizeDeps: {
+      exclude: [],
+    },
+    build: {
+      outDir: 'dist',
+    },
   };
 });

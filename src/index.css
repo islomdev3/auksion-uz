@@ -1,0 +1,163 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Issiq, qog'ozsimon fon + terracotta aksent */
+    --background: 36 33% 98%;
+    --foreground: 22 26% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 22 26% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 22 26% 12%;
+    --primary: 24 88% 38%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 33 30% 93%;
+    --secondary-foreground: 22 26% 17%;
+    --muted: 33 24% 95%;
+    --muted-foreground: 25 12% 36%;
+    --accent: 24 88% 38%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 66% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 30 18% 88%;
+    --input: 30 16% 84%;
+    --ring: 24 88% 38%;
+    --chart-1: 24 88% 38%;
+    --chart-2: 152 55% 32%;
+    --chart-3: 32 85% 46%;
+    --chart-4: 43 74% 56%;
+    --chart-5: 350 65% 46%;
+    --radius: 0.875rem;
+    /* Bo'lim ritmi: 40 / 64 / 96px — butun sayt uchun yagona vertikal nafas. */
+    --section-y-sm: 2.5rem;
+    --section-y: 4rem;
+    --section-y-lg: 6rem;
+    --success: 152 58% 30%;
+    --success-foreground: 0 0% 100%;
+    --warning: 32 90% 42%;
+    --warning-foreground: 0 0% 100%;
+  }
+  .dark {
+    --background: 24 14% 7%;
+    --foreground: 34 22% 93%;
+    --card: 24 13% 10%;
+    --card-foreground: 34 22% 93%;
+    --popover: 24 13% 10%;
+    --popover-foreground: 34 22% 93%;
+    --primary: 24 92% 55%;
+    --primary-foreground: 24 60% 10%;
+    --secondary: 24 10% 17%;
+    --secondary-foreground: 34 22% 93%;
+    --muted: 24 10% 15%;
+    --muted-foreground: 30 10% 66%;
+    --accent: 24 92% 55%;
+    --accent-foreground: 24 60% 10%;
+    --destructive: 0 58% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 24 10% 20%;
+    --input: 24 10% 24%;
+    --ring: 24 92% 55%;
+    --chart-1: 24 92% 55%;
+    --chart-2: 152 50% 45%;
+    --chart-3: 32 90% 55%;
+    --chart-4: 43 78% 62%;
+    --chart-5: 350 72% 60%;
+    --success: 152 55% 40%;
+    --success-foreground: 24 40% 8%;
+    --warning: 32 92% 52%;
+    --warning-foreground: 24 40% 8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    /* Matn o'lchami va nafasi: 16px / 1.6 — o'qish uchun eng qulay. */
+    font-size: 1rem;
+    line-height: 1.6;
+    /* Narxlar, stavkalar va hisoblagichlar sakrab turmasligi uchun. */
+    font-variant-numeric: tabular-nums;
+  }
+  /* Tipografik shkala: 12 / 13 / 16 / 20 / 28 / 40 / 56px. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: 2.5rem;
+    line-height: 1.1;
+    font-weight: 800;
+  }
+  h2 {
+    font-size: 1.75rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  h3 {
+    font-size: 1.25rem;
+    line-height: 1.35;
+    font-weight: 600;
+  }
+  h4 {
+    font-size: 1rem;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+}
+
+@layer components {
+  /* Bo'lim ritmi: sahifalar vertikal nafasni shu klasslardan oladi. */
+  .section {
+    padding-block: var(--section-y);
+  }
+  .section-sm {
+    padding-block: var(--section-y-sm);
+  }
+  .section-lg {
+    padding-block: var(--section-y-lg);
+  }
+  /* Kichik ustki yorliq: bo'limlarda bir xil ritm beradi. */
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-primary;
+  }
+  /* Yumshoq qatlamli yuza: kartalar uchun yagona soya tili. */
+  .surface {
+    @apply rounded-2xl border border-border/70 bg-card shadow-soft;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 3px;
+  }
+  .text-success {
+    color: hsl(var(--success));
+  }
+  .text-warning {
+    color: hsl(var(--warning));
+  }
+  .bg-success {
+    background-color: hsl(var(--success));
+  }
+  .bg-warning {
+    background-color: hsl(var(--warning));
+  }
+}

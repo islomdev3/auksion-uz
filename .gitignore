@@ -34,3 +34,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# build output
+/dist
+
+# design assets / attachments
+*.png
+*.jpg
+*.jpeg
+*.webp
+/.bolt
+/.cloud-attachments
+/.freebuff

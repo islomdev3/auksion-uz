@@ -14,6 +14,7 @@ export default {
         'gradient-conic':
           'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
       },
+      /* Tipografik shkala: 12 / 13 / 16 / 20 / 28 / 40 / 56px. */
       fontSize: {
         micro: ['0.75rem', { lineHeight: '1.35', letterSpacing: '0.01em' }],
         meta: ['0.8125rem', { lineHeight: '1.45' }],

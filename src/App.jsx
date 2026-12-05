@@ -18,12 +18,17 @@ import AdminPage from '@/pages/AdminPage';
 
 function NotFoundPage() {
   const { t } = useLanguage();
+
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center gap-3 px-4 text-center">
       <p className="text-7xl font-extrabold tracking-tight text-foreground/15">404</p>
       <h1 className="text-2xl font-extrabold tracking-tight">{t('notFound.title')}</h1>
-      <p className="max-w-sm text-sm text-muted-foreground">{t('notFound.text')}</p>
-      <Button asChild className="mt-2"><Link to="/">{t('notFound.back')}</Link></Button>
+      <p className="max-w-sm text-sm text-muted-foreground">
+        {t('notFound.text')}
+      </p>
+      <Button asChild className="mt-2">
+        <Link to="/">{t('notFound.back')}</Link>
+      </Button>
     </div>
   );
 }
@@ -31,6 +36,7 @@ function NotFoundPage() {
 export default function App() {
   const { pathname } = useLocation();
   const isAuthPage = pathname === '/login' || pathname === '/register';
+
   return (
     <LanguageProvider>
       <AuthProvider>
