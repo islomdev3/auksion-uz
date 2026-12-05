@@ -88,9 +88,14 @@ export default function HomePage() {
     fetchCategories();
   }, []);
 
-  const fetchListings = useCallback(async () => {
-    setLoading(true);
-    setLoadError(false);
+  // silent — fon yangilanishi (har 60 sekundlik sweep). Skeleton har daqiqada
+  // chaqnab, katalog "sakrab" ketmasligi uchun skeleton faqat birinchi
+  // yuklashda va filtrlar o'zgarganda ko'rsatiladi.
+  const fetchListings = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+      setLoadError(false);
+    }
 
     let query = supabase
       .from('listings')
@@ -129,8 +134,11 @@ export default function HomePage() {
 
     const { data, error } = await query.limit(48);
     if (error || !data) {
-      setListings([]);
-      setLoadError(true);
+      // Fon yangilanishidagi xato mavjud katalogni o'chirmaydi.
+      if (!silent) {
+        setListings([]);
+        setLoadError(true);
+      }
       setLoading(false);
       return;
     }
@@ -170,7 +178,7 @@ export default function HomePage() {
         // ignore
       }
       if (cancelled) return;
-      fetchListings();
+      fetchListings({ silent: true });
       fetchEnded();
     };
     sweepExpired();
@@ -596,7 +604,7 @@ export default function HomePage() {
         ) : loadError ? (
           <div className="flex flex-col items-center py-24 text-center">
             <p className="mb-4 text-muted-foreground">{t('common.error')}</p>
-            <Button variant="outline" onClick={fetchListings}>
+            <Button variant="outline" onClick={() => fetchListings()}>
               <RefreshCw className="mr-2 h-4 w-4" />
               {t('common.retry')}
             </Button>
